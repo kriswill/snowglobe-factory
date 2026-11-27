@@ -63,6 +63,9 @@
         nixos = import-tree ./nixosModules/nixos;
         # expose the modules from nixos-hardware because they do not wrap them with options for some reason
         nixos-hardware = inputs.nixos-hardware.nixosModules;
+
+        # modules your configurations should use if they are built into a live CD installation media
+        live-cd = import-tree ./nixosModules/live-cd;
         default = snowglobe-factory;
       };
     };
