@@ -1303,7 +1303,8 @@ let
 	lib = inputs.nixpkgs.lib;
 	slib = inputs.snowglobe-factory.lib;
 in
-	{\n" >"$HOSTS_CONFIG_FILE"
+import ./installers.nix { inherit flake; }
+// {\n" >"$HOSTS_CONFIG_FILE"
 fi
 
 if [ ! -f "$HOSTS_INSTALLERS_FILE" ]; then
