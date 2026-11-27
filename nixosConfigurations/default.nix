@@ -10,12 +10,14 @@ in
     hostname = "nixos-installer";
     system = "x86_64-linux";
     configDir = ./snowglobe-installer;
+    specialArgs = { inherit flake; };
   };
 
   snowglobe-installer-x86_64-with-cache = slib.mkNixosHost {
     hostname = "nixos-installer";
     system = "x86_64-linux";
     configDir = ./snowglobe-installer;
+    specialArgs = { inherit flake; };
     modules = [
       {
         snowglobe-factory.enableCache = true;
@@ -28,6 +30,7 @@ in
     hostname = "nixos-installer";
     system = "x86_64-linux";
     configDir = ./snowglobe-installer;
+    specialArgs = { inherit flake; };
     modules = [
       {
         hardware = {
@@ -42,6 +45,7 @@ in
     hostname = "nixos-installer";
     system = "x86_64-linux";
     configDir = ./snowglobe-installer;
+    specialArgs = { inherit flake; };
     modules = [
       {
         environment.sessionVariables.SNOWGLOBE_FACTORY_TRUST_CACHE = "1";
