@@ -45,7 +45,7 @@ in
     # extra caches
     # use of custom substitutor module. see nixosModules/nixos/substituters.nix;
     substituters = lib.mkIf cfg.enableCache {
-      # setup the configuration for the provided cache but dont enable it.
+      # setup the configuration for the provided cache.
       "nix-store.earthgman.dev" = {
         enable = slib.setDefault true;
         publicKey = "nix-store.earthgman.dev:2Qrw9kS+K2c00ikcgaz5Y0M7j5XmkhFJz3d7oNgJdLw=";
@@ -110,7 +110,7 @@ in
     # setup sops configuration
     sops = {
       defaultSopsFormat = slib.setDefault "yaml";
-      # set to roots config so new installs can edit secrets as the super user
+      # set to root's config so new installs can edit secrets as the super user
       age.keyFile = slib.setDefault "/root/.config/sops/age/keys.txt";
     };
 
@@ -190,6 +190,8 @@ in
       sysz.enable = slib.setDefault true;
       # wrapper script for nixos-rebuild
       snowglobe-rebuild.enable = slib.setDefault true;
+      # updater that provides a desktop icon
+      snowglobe-updater.enable = slib.setDefault true;
       # open source version control system
       git.enable = slib.setDefault true;
       # that one shell that people always use
