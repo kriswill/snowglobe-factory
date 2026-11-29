@@ -246,7 +246,7 @@ case "$1" in
 	[ "${CURRENT_GENERATION_NUMBER-}" ] || _notify "Error" "Failed to obtain the current generation number."
 
 	# TODO figure out how to get color output.
-	NVD_DIFF="$(nvd diff /nix/var/nix/profiles/system-"$CURRENT_GENERATION_NUMBER"-link result)"
+	NVD_DIFF="$(nvd diff /nix/var/nix/profiles/system result)"
 	printf "%s\n\n" "$NVD_DIFF"
 	[ "${NVD_DIFF-}" ] || _notify "Error" "Failed to retrieve the nvd diff for this generation."
 
@@ -255,6 +255,8 @@ case "$1" in
 	_notify "Success" "Nixos system build is complete. Review the changes and authenticate to continue."
 	y_or_n "Continue?" || _errormsg "Aborted"
 	;;
+
+"build"*) 2>&1 nixos-rebuild "$@" | nom || _notify "Error" "nixos-rebuild exited with errors" ;;
 esac
 
 if [ "${NEEDS_PRIVILEGES-}" ]; then
