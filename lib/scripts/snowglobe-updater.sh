@@ -90,23 +90,22 @@ _update_nixos() {
 	exit 0
 }
 
-printf "\nChecking for updates, this may take some time.\n\n"
+printf "\nChecking for updates, this may take some time.\n"
 
 if ! cmp >/dev/null flake.lock "$RUNTIME_DIR/flake.lock.bak"; then
 	_y_or_n "Snowglobe Factory updates availiable. Update now?" && _update_nixos
 	exit 1
 else
+	if [ -f "$RUNTIME_DIR/reboot_cookie" ]; then
+		_y_or_n "System update is pending reboot, reboot now?" && systemctl reboot
+	fi
 	nixos_version_flake="$(nix eval .\#nixosConfigurations."$(cat /etc/hostname)".config.system.build.toplevel.nixosLabel | tr -d '"')"
 	nixos_version_host="$(nixos-version | cut -d' ' -f1)"
 	if [ "$nixos_version_flake" != "$nixos_version_host" ]; then
 		printf "flake: %s host: %s" "$nixos_version_flake" "$nixos_version_host"
 		_y_or_n "A System update is available. Update now?" && _update_nixos
 	else
-		if [ -f "$RUNTIME_DIR/reboot_cookie" ]; then
-			_y_or_n "System update is pending reboot, reboot now?" && systemctl reboot
-		else
-			printf "\nYou are up to date.\n"
-			_confirm "Press any key to close..."
-		fi
+		printf "\nYou are up to date.\n"
+		_confirm "Press any key to close..."
 	fi
 fi
