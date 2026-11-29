@@ -4,8 +4,6 @@
   fetchFromGitHub,
   hicolor-icon-theme,
   adwaita-icon-theme,
-  kdePackages,
-  gnome-icon-theme,
   gtk3,
 }:
 
