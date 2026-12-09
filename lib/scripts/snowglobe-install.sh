@@ -239,7 +239,7 @@ _install_nixos() {
 			nixos-install --no-channel-copy --no-root-password --flake "$CONFIG_ROOT#$HOSTNAME" || _install_errormsg "nixos-rebuild"
 		fi
 	fi
-	y_or_n "Installation completed. Do you wish to reboot now?" && reboot
+	y_or_n "Do you wish to reboot now?" default="yes" && reboot
 	[ -e "/tmp/install_cookie" ] && rm /tmp/install_cookie
 
 	exit 0
