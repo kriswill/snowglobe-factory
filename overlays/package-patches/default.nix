@@ -3,31 +3,27 @@
   final,
   prev,
 }:
+let
+  lib = prev.lib;
+in
 {
-  # freetube = prev.freetube.overrideAttrs (old: rec {
-  #   version = "0.25.3";
-  #   src = prev.fetchFromGitHub {
-  #     owner = "FreeTubeApp";
-  #     repo = "Freetube";
-  #     tag = "v0.25.3-beta";
-  #     hash = "sha256-eaf10W8dBMJDlqOFd57hsqQqRcBOYAMavLrfmkuRbSw=";
-  #   };
-  #
-  #   patches = [
-  #     (prev.replaceVars ./freetube-build-script.patch {
-  #       electron-version = prev.electron.version;
-  #     })
-  #     ./freetube-targets.patch
-  #   ];
-  #
-  #   pnpmDeps = prev.fetchPnpmDeps {
-  #     inherit (old) pname;
-  #     inherit version src;
-  #     pnpm = prev.pnpm_10;
-  #     fetcherVersion = 4;
-  #     hash = "sha256-rsgDxK6X2EzgPwIb9A9I+STkKI882i8jDuL4pO5kJHU=";
-  #   };
-  # });
+  freetube = prev.freetube.overrideAttrs (old: rec {
+    version = "0.26.1";
+    src = prev.fetchFromGitHub {
+      owner = "FreeTubeApp";
+      repo = "Freetube";
+      tag = "v0.26.1-beta";
+      hash = "sha256-usQGw3BSiAhzUpFgew+bo50K2s4bSCJk0CvwLXnae20=";
+    };
+
+    pnpmDeps = prev.fetchPnpmDeps {
+      inherit (old) pname;
+      inherit version src;
+      pnpm = prev.pnpm_11;
+      fetcherVersion = 4;
+      hash = "sha256-7cxg384UNK7hIGlwxwxXpn6z8nERmb62Wb9j7MsOfbE";
+    };
+  });
 
   # puddletag's icon is installed to the incorrect location
   # This causes some programs to display an empty icon entry
