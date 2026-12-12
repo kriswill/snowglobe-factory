@@ -98,6 +98,7 @@ if ! cmp >/dev/null flake.lock "$RUNTIME_DIR/flake.lock.bak"; then
 else
 	if [ -f "$RUNTIME_DIR/reboot_cookie" ]; then
 		_y_or_n "System update is pending reboot, reboot now?" && systemctl reboot
+		exit 0
 	fi
 	nixos_version_flake="$(nix eval .\#nixosConfigurations."$(cat /etc/hostname)".config.system.build.toplevel.nixosLabel | tr -d '"')"
 	nixos_version_host="$(nixos-version | cut -d' ' -f1)"
