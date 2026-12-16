@@ -1,14 +1,10 @@
 # Snowglobe Factory - A NixOS fleet generator and manager
 
 This repository contains my shareable NixOS modules, custom package patches, and automation scripts that aim to improve upon NixOS and make the distribution accessible to more people.
-It currently daily drives [my workstations, servers](https://codeberg.org/earthgman/dotfiles) and several hosts operated by friends and family.
 
-It is designed for x86_64 AMD/Intel systems built for desktop use or homelab servers.
+It is designed for x86_64 AMD/Intel systems built for desktop use or homelab servers and currently drives several hosts operated by friends and family.
 
-Whether you are an experienced NixOS user, a distro hopper looking for the best Linux distro, or have never even used Linux before, consider checking it out.
-
-
-# What you get
+# Features
 
 **Guided Installation** - I don't expect you to be a NixOS, or Linux expert to install or use your operating system.
 The installation script ensures that users receive both a secure and functional system when choosing the default answers to the provided questions.
