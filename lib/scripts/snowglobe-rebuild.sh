@@ -84,12 +84,17 @@ case "$1" in
 	printf "  IGNORE_GIT_SYNCHRONIZATION set to any value to disable git synchronization checks.\n"
 	exit 0
 	;;
-"test") NEEDS_PRIVILEGES=1 ;;
+"test")
+	NEEDS_PRIVILEGES=1
+	;;
 "switch" | "boot")
 	PERSISTENT=1
 	NEEDS_PRIVILEGES=1
 	;;
 esac
+
+SCRIPT_ARGS=$* # capture all args which will be passed directly to nixos-rebuild(8)
+BUILD_METHOD="$1"
 
 _restore_git_stash() {
 	if [ "${GIT_STASHED-}" ]; then
@@ -108,23 +113,27 @@ _sigint_cleanup() {
 
 trap '_sigint_cleanup' INT
 
-ARG_IDX=1
-for arg in "$@"; do
-	NEXT_ARG=$(printf "%s " "$@" | cut -d' ' -f$((ARG_IDX + 1)))
-	case "$arg" in
-	"--flake") FLAKE_DIR="$(readlink -f "$(printf "%s" "$NEXT_ARG" | cut -d'#' -f1)")" ;;
-	# TODO if no target host is specified, use a menu with known hosts
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+	"--flake")
+		shift
+		flake_path="${1%%#*}"
+		[ -z "$flake_path" ] && _notify "Error" "no flake path was found"
+		FLAKE_DIR="$(readlink -f "$flake_path")"
+		unset flake_path
+		;;
 	"--target-host")
-		TARGET_HOST=$(printf "%s" "$NEXT_ARG" | cut -d'@' -f2)
-		[ "${TARGET_HOST-}" ] || _notify "Error" "No target host was specified"
+		shift
+		TARGET_HOST="${1##*@}"
 		;;
 	"--elevate")
-		ELEVATION_PROGRAM="$NEXT_ARG"
-		_is_on_path "$ELEVATION_PROGRAM" || _notify "Error" "Elevation program: $ELEVATION_PROGRAM is not on path."
+		shift
+		_is_on_path "$1" || _notify "Error" "Elevation program: $1 is not on path."
+		ELEVATION_PROGRAM="$1"
 		;;
 	"--ask-sudo-password") ELEVATION_PROGRAM="sudo" ;;
 	esac
-	ARG_IDX=$((ARG_IDX + 1))
+	shift
 done
 
 [ "${FLAKE_DIR-}" ] || FLAKE_DIR="/etc/nixos"
@@ -234,7 +243,7 @@ if [ "${GIT_REPO_PRESENT-}" ]; then
 	git add . || _errormsg "Failed to add files to git tree before rebuild."
 fi
 
-case "$1" in
+case "$BUILD_METHOD" in
 "switch" | "test" | "boot")
 	cd "$SCRIPT_RUNTIME_DIR" || _notify "Error" "Failed to change the working directory to $SCRIPT_RUNTIME_DIR."
 	# build the system and use nix-output-monitor to make the build output prettier
@@ -256,13 +265,13 @@ case "$1" in
 	y_or_n "Continue?" || _errormsg "Aborted"
 	;;
 
-"build"*) 2>&1 nixos-rebuild "$@" | nom || _notify "Error" "nixos-rebuild exited with errors" ;;
+"build"*) 2>&1 nixos-rebuild $SCRIPT_ARGS | nom || _notify "Error" "nixos-rebuild exited with errors" ;;
 esac
 
 if [ "${NEEDS_PRIVILEGES-}" ]; then
-	$ELEVATION_PROGRAM nixos-rebuild "$@" || _notify "Error" "nixos-rebuild exited with errors"
+	$ELEVATION_PROGRAM nixos-rebuild $SCRIPT_ARGS || _notify "Error" "nixos-rebuild exited with errors"
 else
-	nixos-rebuild "$@" || _notify "Error" "nixos-rebuild exited with errors"
+	nixos-rebuild $SCRIPT_ARGS || _notify "Error" "nixos-rebuild exited with errors"
 fi
 
 if [ "${PERSISTENT-}" ]; then
