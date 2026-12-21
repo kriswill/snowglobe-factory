@@ -176,8 +176,6 @@ in
       ncdu.enable = slib.setDefault true;
       # terminal multiplexer
       tmux.enable = slib.setDefault true;
-      # give otp support for 2fa with pass
-      password-store.package = slib.setDefault (pkgs.pass.withExtensions (exts: [ exts.pass-otp ]));
       # system information
       fastfetch.enable = slib.setDefault true;
       # file info fetcher
