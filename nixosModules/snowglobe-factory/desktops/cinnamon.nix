@@ -22,11 +22,9 @@ in
       pwvucontrol.enable = slib.overrideDefault false;
     };
 
-    services.xserver = {
-      enable = true;
-      desktopManager.cinnamon = {
-        enable = true;
-      };
+    services = {
+      xserver.enable = slib.setDefault true;
+      desktopManager.cinnamon.enable = true;
     };
   };
 }
