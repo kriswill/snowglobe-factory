@@ -25,6 +25,22 @@ in
   #   };
   # });
 
+  ani-cli = prev.ani-cli.overrideAttrs (
+    old:
+    let
+      version = "5.2";
+    in
+    {
+      inherit version;
+      src = prev.fetchFromGitHub {
+        owner = "pystardust";
+        repo = "ani-cli";
+        tag = "v${version}";
+        hash = "sha256-itJRdhZpB1iaisDnU6kCAwLvKiwGZH05+ik292HS4LU=";
+      };
+    }
+  );
+
   # puddletag's icon is installed to the incorrect location
   # This causes some programs to display an empty icon entry
   puddletag = prev.puddletag.overrideAttrs (_: {
