@@ -155,6 +155,7 @@ _clone_repo() {
 _get_nixos_hardware_config() {
 	[ "${HOST_CONFIG_DIR-}" ] || _errormsg "\nError: Hardware configuration function called without HOST_CONFIG_DIR being set. This is a bug."
 
+	HOST_CONFIG_FILE="$HOST_CONFIG_DIR/configuration.nix"
 	HOST_HARDWARE_CONFIG="$HOST_CONFIG_DIR/hardware-configuration.nix"
 	# nuke old hardware config and regenerate. Its not supposed to be manually modified so assume the user has made no changes to it
 	if [ -e "$HOST_HARDWARE_CONFIG" ]; then
@@ -172,7 +173,7 @@ _get_nixos_hardware_config() {
 		printf "\nDetected a small amount of available RAM for this host.\n"
 		printf "The installer will enable a module for compressed zramSwap to assist with RAM management\n"
 
-		sed -i '$ s/.$//' "$HOST_CONFIG_DIR/configuration.nix"
+		sed -i '$ s/.$//' "$HOST_CONFIG_FILE"
 		printf "zramSwap.enable = true;\n}" >>"$HOST_CONFIG_FILE"
 		LOW_RAM=1
 	fi
@@ -199,7 +200,13 @@ _install_errormsg() {
 
 _install_nixos() {
 	# tell the script that next time it runs, it should provide the option to jump to install
-	[ ! -f /tmp/install_cookie ] && printf "%s" "$HOSTNAME" >/tmp/install_cookie
+	if [ -f /tmp/install_cookie ]; then
+		HOSTNAME="$(cat /tmp/install_cookie)"
+	else
+		printf "%s" "$HOSTNAME" >/tmp/install_cookie
+	fi
+	HOST_CONFIG_DIR="${HOST_CONFIG_DIR:-"$CONFIG_ROOT/nixosConfigurations/$HOSTNAME"}"
+	HOST_CONFIG_FILE="${HOST_CONFIG_FILE:-"$HOST_CONFIG_DIR/configuration.nix"}"
 	# /tmp will be cleared on bootup if nixos option boot.tmp.cleanOnBoot is set (which it is by default in my config)
 	if [ "${LOW_RAM-}" ] && [ ! -e /mnt/tmp/swap ]; then
 		# unless you are installing on a REALLY small drive, this will work fine

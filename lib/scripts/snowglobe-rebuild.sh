@@ -120,16 +120,16 @@ while [ "$#" -gt 0 ]; do
 		flake_path="${1%%#*}"
 		[ -z "$flake_path" ] && _notify "Error" "no flake path was found"
 		FLAKE_DIR="$(readlink -f "$flake_path")"
+		TARGET_CONFIGURATION="${1##*#}"
 		unset flake_path
-		;;
-	"--target-host")
-		shift
-		TARGET_HOST="${1##*@}"
 		;;
 	"--elevate")
 		shift
 		_is_on_path "$1" || _notify "Error" "Elevation program: $1 is not on path."
 		ELEVATION_PROGRAM="$1"
+		;;
+	"--target-host")
+		y_or_n "Use priviledge escalation for deploying the remote host?" || unset NEEDS_PRIVILEGES
 		;;
 	"--ask-sudo-password") ELEVATION_PROGRAM="sudo" ;;
 	esac
@@ -229,9 +229,9 @@ if [ "${GIT_REPO_PRESENT-}" ] && [ "${PERSISTENT-}" ] && [ ! "${IGNORE_GIT_SYNCH
 	fi
 fi
 
-if [ ! "${TARGET_HOST-}" ]; then
-	TARGET_HOST="$(cat /etc/hostname)"
-	[ "${TARGET_HOST-}" ] || _notify "Error" "Failed to retrieve hostname from /etc/hostname."
+if [ ! "${TARGET_CONFIGURATION-}" ]; then
+	TARGET_CONFIGURATION="$(cat /etc/hostname)"
+	[ "${TARGET_CONFIGURATION-}" ] || _notify "Error" "Failed to retrieve hostname from /etc/hostname."
 fi
 
 XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-"/run/user/$(id -u)"}"
@@ -248,7 +248,7 @@ case "$BUILD_METHOD" in
 	cd "$SCRIPT_RUNTIME_DIR" || _notify "Error" "Failed to change the working directory to $SCRIPT_RUNTIME_DIR."
 	# build the system and use nix-output-monitor to make the build output prettier
 	# note: pipefail must be set for this to work properly
-	2>&1 nixos-rebuild build --flake "$FLAKE_DIR#$TARGET_HOST" | nom || _notify "Error" "System failed to build."
+	2>&1 nixos-rebuild build --flake "$FLAKE_DIR#$TARGET_CONFIGURATION" | nom || _notify "Error" "System failed to build."
 	# use nvd to get the difference between the current system and the system that was just built.
 	# The user can review the configuration differences before authenticating the activation
 	CURRENT_GENERATION_NUMBER="$(nixos-rebuild list-generations | grep -v "Generation" | head --lines 1 | cut -d' ' -f1)"
@@ -275,8 +275,8 @@ else
 fi
 
 if [ "${PERSISTENT-}" ]; then
-	if [ -d "$FLAKE_DIR/nixosConfigurations/$TARGET_HOST" ]; then
-		UPDATE_LOG_FILE="$FLAKE_DIR/nixosConfigurations/$TARGET_HOST/updates.log"
+	if [ -d "$FLAKE_DIR/nixosConfigurations/$TARGET_CONFIGURATION" ]; then
+		UPDATE_LOG_FILE="$FLAKE_DIR/nixosConfigurations/$TARGET_CONFIGURATION/updates.log"
 	else
 		UPDATE_LOG_FILE="$FLAKE_DIR/updates.log"
 	fi
@@ -301,7 +301,7 @@ if [ "${PERSISTENT-}" ]; then
 		TMP_LOGFILE="$SCRIPT_RUNTIME_DIR/system-update.log"
 		UPDATE_MSG="$(
 			printf "%s\nHost: %s\nKernel - %s\n%s\n" \
-				"$TIMESTAMP" "$TARGET_HOST" "$KERNEL_VERSION" "$NVD_DIFF"
+				"$TIMESTAMP" "$TARGET_CONFIGURATION" "$KERNEL_VERSION" "$NVD_DIFF"
 		)"
 		printf "%s\n\n" "$UPDATE_MSG" | cat - "$UPDATE_LOG_FILE" >"$TMP_LOGFILE" || _notify "Error" "Could not write to temporary log file $TMP_LOGFILE"
 		if [ "$WHOAMI" = "$FLAKE_DIR_OWNER" ]; then
@@ -316,7 +316,7 @@ if [ "${PERSISTENT-}" ]; then
 				_notify "Error" "could not stage changes to the updates.log"
 			fi
 
-			if ! git commit -m "Updated: $TARGET_HOST"; then
+			if ! git commit -m "Updated: $TARGET_CONFIGURATION"; then
 				_restore_git_stash
 				_notify "Error" "Could not commit update to git"
 			fi
