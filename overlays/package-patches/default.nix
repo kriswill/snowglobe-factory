@@ -52,6 +52,16 @@ in
     '';
   });
 
+  lazygit = prev.lazygit.overrideAttrs (old: {
+    version = "0.69.0";
+    src = prev.fetchFromGitHub {
+      owner = "jesseduffield";
+      repo = "lazygit";
+      tag = "v0.69.0";
+      hash = "sha256-/Q3rI0vrPCjG4s8tEGkwrOjGQ/816LqpPdVGRKhTEV8=";
+    };
+  });
+
   # fix the symlinks in zsh-syntax-highlighting
   zsh-syntax-highlighting = prev.zsh-syntax-highlighting.overrideAttrs {
     installPhase = ''
