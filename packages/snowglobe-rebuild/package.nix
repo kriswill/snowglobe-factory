@@ -21,4 +21,17 @@ writeShellApplication {
     nix-output-monitor
     nvd
   ];
+
+  meta = {
+    description = "Alternative to nixos-rebuild that integrates git, nix-output-monitor, and nvd";
+    license = lib.licenses.mit;
+    maintainers = [ lib.maintainers.EarthGman ];
+    mainProgram = "snowglobe-rebuild";
+  };
+
+  derivationArgs = rec {
+    pname = "snowglobe-rebuild";
+    name = "${pname}-${version}";
+    version = "1.0";
+  };
 }
