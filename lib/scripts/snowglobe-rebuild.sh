@@ -32,7 +32,7 @@ _warnmsg() {
 }
 
 _desktop_active() {
-	[ "${XDG_SESSION_TYPE-}" ] || [ "${DISPLAY-}" ] || [ "${WAYLAND_DISPLAY-}" ]
+	[ "${XDG_SESSION_TYPE-}" = "x11" ] || [ "${XDG_SESSION_TYPE-}" = "wayland" ] || [ "${DISPLAY-}" ] || [ "${WAYLAND_DISPLAY-}" ]
 }
 
 _is_on_path() {
