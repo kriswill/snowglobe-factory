@@ -2,6 +2,22 @@
 
 set -eu
 
+SCRIPT_NAME="snowglobe-updater"
+
+_msg() { printf "%s\n" "$1"; }
+
+_errormsg() {
+	_msg "Error: $1"
+	exit 1
+}
+
+_warnmsg() {
+	_msg "Warning: $1" || return 1
+}
+
+_is_on_path() { command -v "$1" >/dev/null 2>&1; }
+_desktop_active() { [ "${XDG_SESSION_TYPE-}" ] || [ "${DISPLAY-}" ] || [ "${WAYLAND_DISPLAY-}" ]; }
+
 _y_or_n() {
 	while true; do
 		printf "%s [y/n]: " "$@"
@@ -12,6 +28,33 @@ _y_or_n() {
 		*) printf "Not a valid response\n" ;;
 		esac
 	done
+}
+
+_notify() {
+	STATUS="$1"
+	MSG="$2"
+
+	if [ ! "${DONT_NOTIFY-}" ]; then
+		_desktop_active || DONT_NOTIFY=1
+		if [ ! "${DONT_NOTIFY-}" ] && ! _is_on_path "notify-send"; then
+			_warnmsg "notify-send not on PATH. Desktop notifications will not be sent."
+			DONT_NOTIFY=1
+		fi
+
+		if [ ! "${DONT_NOTIFY-}" ]; then
+			if ! notify-send -a "$SCRIPT_NAME" "$STATUS" "$MSG"; then
+				_warnmsg "Failed to send desktop notification with content: $MSG. Disabling notifications."
+				DONT_NOTIFY=1
+			fi
+		fi
+	fi
+
+	case $STATUS in
+	"Error") _errormsg "$MSG" ;;
+	"Warning") _warnmsg "$MSG" || exit 1 ;;
+	"Success") _msg "Success: $MSG" || exit 1 ;;
+	*) _msg "$MSG" || exit 1 ;;
+	esac
 }
 
 _int_handler() {
@@ -67,6 +110,8 @@ cd "$FLAKE_DIR"
 cp -f "$(readlink -f flake.lock)" "$RUNTIME_DIR/flake.lock.bak"
 
 FLAKE_OWNER="$(stat -c '%U' -L .)"
+
+_notify "Notice" "Checking for snowglobe-factory updates. This can take some time."
 if [ "$(whoami)" = "$FLAKE_OWNER" ]; then
 	nix flake update snowglobe-factory
 else
@@ -77,20 +122,27 @@ _update_nixos() {
 	if command -v "snowglobe-rebuild" >/dev/null 2>&1; then
 		snowglobe-rebuild "$REBUILD_METHOD"
 	else
+		_notify "Notice" "Snowglobe-updater is awaiting input."
 		$ELEVATION_PROGRAM nixos-rebuild "$REBUILD_METHOD"
 	fi
 	if [ "${REBUILD_METHOD}" = "boot" ]; then
-		printf "\nSystem will be updated when rebooted.\n"
+		_notify "Success" "System will be updated when rebooted."
 	fi
 	if [ "${REBUILD_METHOD}" = "boot" ]; then
 		[ ! -f "$RUNTIME_DIR/reboot_cookie" ] && touch "$RUNTIME_DIR/reboot_cookie"
+		_notify "Success" "Your system will be updated when rebooted. Visit the updater console if you wish to reboot now."
+		y_or_n "Reboot now" && systemctl reboot
+		exit 0
 	else
 		[ -f "$RUNTIME_DIR/reboot_cookie" ] && rm "$RUNTIME_DIR/reboot_cookie"
+		case "${REBUILD_METHOD-}" in
+		"test") _notify "Success" "Your system is now running a new version until you reboot." ;;
+		"switch") _notify "Success" "Your system is now running the new version." ;;
+		*) exit 1 ;;
+		esac
+		exit 0
 	fi
-	exit 0
 }
-
-printf "\nChecking for updates, this may take some time.\n"
 
 if ! cmp >/dev/null flake.lock "$RUNTIME_DIR/flake.lock.bak"; then
 	_y_or_n "Snowglobe Factory updates availiable. Update now?" && _update_nixos
