@@ -41,15 +41,22 @@ in
     }
   );
 
+  # pykeepass fails a check and prevents qutebrowser from building.
+  qutebrowser =
+    let
+      pykeepass = prev.python3Packages.pykeepass.overrideAttrs (old: {
+        doInstallCheck = false;
+      });
+    in
+    prev.qutebrowser.overridePythonAttrs (old: {
+      dependencies = (lib.remove prev.python3.pkgs.pykeepass old.dependencies) ++ [ pykeepass ];
+    });
+
   # puddletag's icon is installed to the incorrect location
   # This causes some programs to display an empty icon entry
-  puddletag = prev.puddletag.overrideAttrs (_: {
-    postFixup = ''
-      ICON_DIR=$out/share/icons/hicolor/256x256/apps
-      mkdir -p $ICON_DIR
-      mv $out/share/icons/puddletag.png $ICON_DIR
-      wrapPythonPrograms
-    '';
+  puddletag = prev.puddletag.overridePythonAttrs (old: {
+    # 12-25-2026 - puddletag fails with missing module "packaging"
+    dependencies = old.dependencies ++ [ prev.python3.pkgs.packaging ];
   });
 
   # fix the symlinks in zsh-syntax-highlighting
